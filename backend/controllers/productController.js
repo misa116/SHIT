@@ -198,6 +198,8 @@ export const deleteProduct = asyncHandler(async (req, res) => {
       
 import Product from "../models/productModal.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import UomLayout from "../models/uomLayoutModel.js";
+
 
 // ✅ Create Product (Admin only)
 export const createProduct = asyncHandler(async (req, res) => {
@@ -335,3 +337,161 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
   res.status(200).json({ message: "Product Deleted" });
 });
+
+
+// =========================================================
+// PRODUCT NAME FILTER ORGANIZATION
+// =========================================================
+
+const PRODUCT_NAME_LAYOUT_ID = "inventory-product-name-layout";
+
+
+// Get saved product name groups
+export const getProductNameLayout = asyncHandler(async (req, res) => {
+  const savedLayout = await UomLayout.findById(
+    PRODUCT_NAME_LAYOUT_ID
+  );
+
+  const layout =
+    savedLayout ||
+    new UomLayout({
+      _id: PRODUCT_NAME_LAYOUT_ID,
+      headers: [
+        {
+          id: "ungrouped",
+          label: "Ungrouped",
+          heights: [],
+        },
+      ],
+      assignments: [],
+      fallbackHeaderId: "ungrouped",
+    });
+
+  res.status(200).json({
+    headers: layout.headers,
+    assignments: layout.assignments,
+    fallbackHeaderId: layout.fallbackHeaderId,
+  });
+});
+
+
+// Save product name groups — Admin only
+export const saveProductNameLayout = asyncHandler(async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(403).json({
+      message: "Admin access required.",
+    });
+  }
+
+  const {
+    headers,
+    assignments,
+    fallbackHeaderId,
+  } = req.body;
+
+  if (
+    !Array.isArray(headers) ||
+    headers.length === 0 ||
+    !Array.isArray(assignments)
+  ) {
+    return res.status(400).json({
+      message: "Invalid product name layout.",
+    });
+  }
+
+  const validHeaders = headers.every(
+    (header) =>
+      header &&
+      typeof header.id === "string" &&
+      header.id.trim() &&
+      typeof header.label === "string" &&
+      header.label.trim()
+  );
+
+  if (!validHeaders) {
+    return res.status(400).json({
+      message: "Invalid header information.",
+    });
+  }
+
+  const headerIds = new Set(
+    headers.map((header) => header.id)
+  );
+
+  const headerNames = new Set(
+    headers.map((header) =>
+      header.label.trim().toLowerCase()
+    )
+  );
+
+  if (
+    headerIds.size !== headers.length ||
+    headerNames.size !== headers.length
+  ) {
+    return res.status(400).json({
+      message: "Duplicate headers are not allowed.",
+    });
+  }
+
+  if (!headerIds.has(fallbackHeaderId)) {
+    return res.status(400).json({
+      message: "A valid fallback header is required.",
+    });
+  }
+
+  const validAssignments = assignments.every(
+    (item) =>
+      item &&
+      typeof item.uomKey === "string" &&
+      item.uomKey.trim() &&
+      headerIds.has(item.headerId)
+  );
+
+  if (!validAssignments) {
+    return res.status(400).json({
+      message: "Invalid product name assignment.",
+    });
+  }
+
+  const assignmentKeys = new Set(
+    assignments.map((item) => item.uomKey)
+  );
+
+  if (assignmentKeys.size !== assignments.length) {
+    return res.status(400).json({
+      message: "Duplicate assignments are not allowed.",
+    });
+  }
+
+  const layout = await UomLayout.findByIdAndUpdate(
+    PRODUCT_NAME_LAYOUT_ID,
+    {
+      $set: {
+        headers: headers.map((header) => ({
+          id: header.id,
+          label: header.label.trim(),
+          heights: [],
+        })),
+        assignments: assignments.map((item) => ({
+          uomKey: item.uomKey,
+          headerId: item.headerId,
+        })),
+        fallbackHeaderId,
+      },
+    },
+    {
+      new: true,
+      upsert: true,
+      runValidators: true,
+    }
+  );
+
+  res.status(200).json({
+    success: true,
+    headers: layout.headers,
+    assignments: layout.assignments,
+    fallbackHeaderId: layout.fallbackHeaderId,
+  });
+});
+
+
