@@ -66,8 +66,13 @@ import {
   deleteProduct,
   getProduct,
   getProducts,
+  
   updateProduct,
+  getProductNameLayout,
+  saveProductNameLayout,
 } from "../controllers/productController.js";
+
+
 import { isAdmin, protect } from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/uploadMiddleware.js";
 
@@ -80,6 +85,12 @@ router.post("/create", protect, isAdmin, upload.array("images", 10), createProdu
 
 // Get all products -> Any logged in user
 router.route("/").get(protect, getProducts);
+
+// Product name header organization
+router
+  .route("/name-layout")
+  .get(protect, getProductNameLayout)
+  .put(protect, isAdmin, saveProductNameLayout);
 
 // Get product -> Any logged in user
 // Update / Delete -> Admin only
