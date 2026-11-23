@@ -1,197 +1,3 @@
-/*import Product from "../models/productModal.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
-
-
-
-export const createProduct = asyncHandler(async (req, res) => {
-  const { name } = req.body;
-
-  if (!name) {
-    return res.status(403).json({ message: "Name is required" });
-  }
-
-
-export const createProduct = asyncHandler(async (req, res) => {
-  const { name } = req.body;
-
-  if (!name) {
-    return res.status(400).json({ message: "Name is required" });
-  }
-
-
-
-  const product = await Product.create({
-    ...req.body,
-    user: req.user._id,
-  });
-
-  res.status(201).json(product);
-});
-
-export const getProducts = asyncHandler(async (req, res) => {
-  const products = await Product.find({});
-
-  res.status(201).json({ count: products.length, products });
-});
-
-export const getProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findById(req.params.id);
-
-  if (product) {
-    res.status(201).json(product);
-  } else {
-    res.status(401).json({ message: "product Not Foound !" });
-  }
-});
-
-export const updateProduct = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  const product = await Product.findById(id);
-
-  if (!product) {
-    res.status(403);
-    throw new Error("Product Not Found");
-  }
-
-  const updatedProduct = await Product.findByIdAndUpdate(id, req.body, {
-    new: true,
-    runValidators: true,
-  });
-
-  res.status(201).json(updateProduct);
-});
-
-
-
-export const deleteProduct = asyncHandler (async (req, res) => {
-  const product = await Product.findById(req.params.id);
-
-    if(!product) {
-      return res.status(403).json("Product Not Found")
-    }
-
-    if(product) {
-      await Product.deleteOne({_id: product._id});
-    res.status(201).json({message :"Product Deleted"})
-    } else {
-      res.status(401)
-      throw new Error("Not Found")
-    }
-});
-
-
-
-*/
-
-
-
-
-
-
-
-
-
-/* wrks wrks gna test images tho 2 22 2026 
-import Product from "../models/productModal.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
-
-// ✅ Create Product (Admin only)
-export const createProduct = asyncHandler(async (req, res) => {
-  const { name } = req.body;
-
-  if (!name) {
-    return res.status(400).json({ message: "Name is required" });
-  }
-
-  // 🔥 Parse manufacturers & suppliers from FormData
-  if (req.body.manufacturers) {
-    req.body.manufacturers = JSON.parse(req.body.manufacturers);
-  }
-
-  if (req.body.suppliers) {
-    req.body.suppliers = JSON.parse(req.body.suppliers);
-  }
-
-let images = [];
-
-if (req.files && req.files.length > 0) {
-images = req.files.map(
-  (file) => file.path || file.secure_url
-);}
-  
-const product = await Product.create({
-  ...req.body,
-  images,           // new multiple images
-  image: images[0] || "", // optional fallback
-  user: req.user._id,
-});
-
-  res.status(201).json(product);
-});
-
-// ✅ Get all products (Public)
-export const getProducts = asyncHandler(async (req, res) => {
-  const products = await Product.find({});
-  res.status(200).json({ count: products.length, products });
-});
-
-// ✅ Get single product (Public)
-export const getProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findById(req.params.id);
-
-  if (!product) {
-    return res.status(404).json({ message: "Product Not Found!" });
-  }
-
-  res.status(200).json(product);
-});
-
-// ✅ Update product (Admin only)
-export const updateProduct = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  const product = await Product.findById(id);
-
-  if (!product) {
-    return res.status(404).json({ message: "Product Not Found" });
-  }
-
-  // 🔥 Parse manufacturers & suppliers
-  if (req.body.manufacturers) {
-    req.body.manufacturers = JSON.parse(req.body.manufacturers);
-  }
-
-  if (req.body.suppliers) {
-    req.body.suppliers = JSON.parse(req.body.suppliers);
-  }
-
-  if (req.files && req.files.length > 0) {
-  const images = req.files.map((file) => file.path || file.secure_url);
-  req.body.images = images;
-  req.body.image = images[0]; // keep fallback
-}
-
-  const updatedProduct = await Product.findByIdAndUpdate(id, req.body, {
-    new: true,
-    runValidators: true,
-  });
-
-  res.status(200).json(updatedProduct);
-});
-
-// ✅ Delete product (Admin only)
-export const deleteProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findById(req.params.id);
-
-  if (!product) {
-    return res.status(404).json({ message: "Product Not Found" });
-  }
-
-  await Product.deleteOne({ _id: product._id });
-
-  res.status(200).json({ message: "Product Deleted" });
-});
-*/
 
 
 
@@ -494,4 +300,67 @@ export const saveProductNameLayout = asyncHandler(async (req, res) => {
   });
 });
 
+// =========================================================
+// SUPPLIER NICKNAMES — ADMIN ONLY
+// =========================================================
 
+export const updateProductNicknames = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { supplierNicknames } = req.body;
+
+  // Admin only
+  if (!req.user?.isAdmin) {
+    return res.status(403).json({
+      message: "Admin access required.",
+    });
+  }
+
+  // Validate nickname list
+  if (!Array.isArray(supplierNicknames)) {
+    return res.status(400).json({
+      message: "Supplier nicknames must be an array.",
+    });
+  }
+
+  const validNicknames = supplierNicknames.every(
+    (item) =>
+      item &&
+      typeof item.supplier === "string" &&
+      item.supplier.trim() &&
+      typeof item.nickname === "string" &&
+      item.nickname.trim()
+  );
+
+  if (!validNicknames) {
+    return res.status(400).json({
+      message: "Each nickname must have a supplier and nickname.",
+    });
+  }
+
+  const cleanedNicknames = supplierNicknames.map((item) => ({
+    supplier: item.supplier.trim(),
+    nickname: item.nickname.trim(),
+  }));
+
+  // Update ONLY supplier nicknames
+  const updatedProduct = await Product.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        supplierNicknames: cleanedNicknames,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  if (!updatedProduct) {
+    return res.status(404).json({
+      message: "Product not found.",
+    });
+  }
+
+  res.status(200).json(updatedProduct);
+});
