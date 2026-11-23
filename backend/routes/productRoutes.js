@@ -68,8 +68,11 @@ import {
   getProducts,
   
   updateProduct,
+  
   getProductNameLayout,
   saveProductNameLayout,
+  updateProductNicknames,
+  
 } from "../controllers/productController.js";
 
 
@@ -91,6 +94,17 @@ router
   .route("/name-layout")
   .get(protect, getProductNameLayout)
   .put(protect, isAdmin, saveProductNameLayout);
+
+
+// Supplier Nicknames -> Admin only
+router.put(
+  "/:id/nicknames",
+  protect,
+  isAdmin,
+  updateProductNicknames
+);
+
+
 
 // Get product -> Any logged in user
 // Update / Delete -> Admin only
