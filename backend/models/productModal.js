@@ -57,6 +57,27 @@ rowLabel: {
       default: [],
     },
 
+
+    // ✅ SUPPLIER NICKNAMES
+    supplierNicknames: {
+      type: [
+        {
+          supplier: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+          nickname: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+        },
+      ],
+      default: [],
+    },
+   
+
     price: {
       type: Number,
       default: 0.0,
