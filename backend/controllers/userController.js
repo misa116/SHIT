@@ -116,8 +116,23 @@ export const signIn = asyncHandler(async (req, res) => {
     );
   }
 
-  const token = generateToken(res, user._id);
 
+ 
+if (
+  user.dept === "Boss" &&
+  (
+    String(user._id) !== process.env.BOSS_USER_ID ||
+    user.isAdmin !== true ||
+    user.isApproved !== true
+  )
+) {
+  res.status(403);
+  throw new Error("Unauthorized Boss account.");
+}
+
+const token = generateToken(res, user._id);
+
+ 
   res.json({
     _id: user._id,
     name: user.name,
@@ -140,7 +155,11 @@ export const signIn = asyncHandler(async (req, res) => {
 // @route   GET /api/users
 // @access  Private/Admin
 export const listUsers = asyncHandler(async (req, res) => {
-  const users = await User.find({});
+
+ 
+const users = await User.find({}).select("-password");
+
+ 
   res.json({ msg: "All users", count: users.length, users });
 });
 
@@ -152,9 +171,18 @@ export const editUserClr = asyncHandler(async (req, res) => {
 
   if (user) {
 
-    
-// Protect the Boss account
-if (user.dept === "Boss") {
+
+
+
+
+
+   
+// Protect the exclusive Boss account
+const isBossAccount =
+  user.dept === "Boss" ||
+  String(user._id) === process.env.BOSS_USER_ID;
+
+if (isBossAccount) {
   if (String(req.user?._id) !== String(user._id)) {
     res.status(403);
     throw new Error("The Boss account is protected.");
@@ -176,9 +204,26 @@ if (user.dept !== "Boss" && req.body.dept === "Boss") {
   throw new Error("Boss clearance cannot be assigned here.");
 }
 
+// Validate department changes
+const allowedDepartments = [
+  "Company",
+  "Warehouse",
+  "Maintenance",
+  "Production",
+  "Procurement",
+];
+
+if (
+  !isBossAccount &&
+  req.body.dept !== undefined &&
+  !allowedDepartments.includes(req.body.dept)
+) {
+  res.status(400);
+  throw new Error("Please select a valid department.");
+}
+
 user.name = req.body.name || user.name;
 user.dept = req.body.dept || user.dept;
-
 
    
 if (req.body.hasOwnProperty("phoneNumber")) {
@@ -285,10 +330,18 @@ export const deleteUser = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
 
-if (user.dept === "Boss") {
+
+ 
+if (
+  user.dept === "Boss" ||
+  String(user._id) === process.env.BOSS_USER_ID
+) {
   res.status(403);
   throw new Error("The Boss account cannot be deleted.");
 }
+
+
+ 
 
 await User.deleteOne({ _id: user._id });
   res.json({
