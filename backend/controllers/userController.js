@@ -114,9 +114,19 @@ export const editUserClr = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
 
   if (user) {
-    user.name = req.body.name || user.name;
-    user.dept = req.body.dept || user.dept;
 
+    
+user.name = req.body.name || user.name;
+user.dept = req.body.dept || user.dept;
+
+if (req.body.hasOwnProperty("phoneNumber")) {
+  if (typeof req.body.phoneNumber !== "string") {
+    res.status(400);
+    throw new Error("Invalid phone number");
+  }
+
+  user.phoneNumber = req.body.phoneNumber.trim();
+}
    
     
     
@@ -135,11 +145,13 @@ if (req.body.hasOwnProperty("isApproved")) {
     
     const updatedUser = await user.save();
 
-    res.json({
-      _id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      dept: updatedUser.dept,
+    
+   res.json({
+  _id: updatedUser._id,
+  name: updatedUser.name,
+  email: updatedUser.email,
+  phoneNumber: updatedUser.phoneNumber || "",
+  dept: updatedUser.dept,
 
       
 isAdmin: updatedUser.isAdmin,
