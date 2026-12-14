@@ -153,9 +153,34 @@ export const editUserClr = asyncHandler(async (req, res) => {
   if (user) {
 
     
+// Protect the Boss account
+if (user.dept === "Boss") {
+  if (String(req.user?._id) !== String(user._id)) {
+    res.status(403);
+    throw new Error("The Boss account is protected.");
+  }
+
+  if (
+    (req.body.dept !== undefined && req.body.dept !== "Boss") ||
+    (req.body.isAdmin !== undefined && req.body.isAdmin !== true) ||
+    (req.body.isApproved !== undefined && req.body.isApproved !== true)
+  ) {
+    res.status(403);
+    throw new Error("Boss clearance cannot be changed.");
+  }
+}
+
+// Prevent anyone from assigning Boss clearance
+if (user.dept !== "Boss" && req.body.dept === "Boss") {
+  res.status(403);
+  throw new Error("Boss clearance cannot be assigned here.");
+}
+
 user.name = req.body.name || user.name;
 user.dept = req.body.dept || user.dept;
 
+
+   
 if (req.body.hasOwnProperty("phoneNumber")) {
   if (typeof req.body.phoneNumber !== "string") {
     res.status(400);
@@ -260,8 +285,12 @@ export const deleteUser = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
 
-  await User.deleteOne({ _id: user._id });
+if (user.dept === "Boss") {
+  res.status(403);
+  throw new Error("The Boss account cannot be deleted.");
+}
 
+await User.deleteOne({ _id: user._id });
   res.json({
     message: "User deleted successfully",
   });
