@@ -18,11 +18,19 @@ const userSchema = mongoose.Schema(
       type: String,
       required: true,
     },
-    
+
+
 profilePic: {
   type: String,
   default: "",
 },
+
+phoneNumber: {
+  type: String,
+  trim: true,
+  default: "",
+},
+   
 
 
     dept: {
