@@ -37,13 +37,15 @@ phoneNumber: {
       type: String,
       required: [true, "add the dept"],
       enum: {
-        values: [
-          "Company",
-          "Warehouse",
-          "Maintenance",
-          "Production",
-          "Sil",
-          "Procurement",
+       
+values: [
+  "Boss",
+  "Company",
+  "Warehouse",
+  "Maintenance",
+  "Production",
+  "Sil",
+  "Procurement",
           
           
           
