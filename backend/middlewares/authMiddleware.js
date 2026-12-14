@@ -51,14 +51,24 @@ if (req.user.isApproved === false) {
   throw new Error("Your account is waiting for approval.");
 }
 
+
+
+  
 // Restrict Boss clearance to the designated owner
 if (
   req.user.dept === "Boss" &&
-  String(req.user._id) !== process.env.BOSS_USER_ID
+  (
+    String(req.user._id) !== process.env.BOSS_USER_ID ||
+    req.user.isAdmin !== true ||
+    req.user.isApproved !== true
+  )
 ) {
   res.status(403);
   throw new Error("Unauthorized Boss account.");
 }
+
+
+  
 
 next();
 
@@ -69,17 +79,13 @@ next();
 });
 
 
+
+
 export const isAdmin = asyncHandler(async (req, res, next) => {
   if (
     req.user &&
     req.user.isApproved !== false &&
-    (
-      req.user.isAdmin ||
-      (
-        req.user.dept === "Boss" &&
-        String(req.user._id) === process.env.BOSS_USER_ID
-      )
-    )
+    req.user.isAdmin === true
   ) {
     return next();
   }
@@ -87,7 +93,6 @@ export const isAdmin = asyncHandler(async (req, res, next) => {
   res.status(403);
   throw new Error("You do not have clearance");
 });
-
 
 
 
