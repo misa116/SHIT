@@ -11,8 +11,22 @@ import generateToken from "../utils/generateToken.js";
 // @route   POST /api/users/register
 // @access  Public
 export const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password, dept } = req.body;
+ 
+  
+const {
+  name,
+  email,
+  password,
+  dept,
+  phoneNumber = "",
+} = req.body;
 
+if (typeof phoneNumber !== "string") {
+  res.status(400);
+  throw new Error("Invalid phone number");
+}
+
+  
   const existUser = await User.findOne({ email });
   if (existUser) {
     res.status(403);
@@ -28,8 +42,11 @@ const user = await User.create({
   email,
   password,
   dept,
+  phoneNumber: phoneNumber.trim(),
   isApproved: false,
 });
+
+  
 
 if (user) {
   res.status(201).json({
