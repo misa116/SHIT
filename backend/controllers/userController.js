@@ -26,14 +26,19 @@ if (typeof phoneNumber !== "string") {
   throw new Error("Invalid phone number");
 }
 
-  
+
+
+
+ 
 const allowedDepartments = [
+  "Company",
   "Warehouse",
   "Maintenance",
   "Production",
-  "Sil",
   "Procurement",
 ];
+
+ 
 
 if (!allowedDepartments.includes(dept)) {
   res.status(400);
