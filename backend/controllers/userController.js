@@ -27,7 +27,22 @@ if (typeof phoneNumber !== "string") {
 }
 
   
-  const existUser = await User.findOne({ email });
+const allowedDepartments = [
+  "Warehouse",
+  "Maintenance",
+  "Production",
+  "Sil",
+  "Procurement",
+];
+
+if (!allowedDepartments.includes(dept)) {
+  res.status(400);
+  throw new Error("Please select a valid department");
+}
+
+const existUser = await User.findOne({ email });
+
+ 
   if (existUser) {
     res.status(403);
     throw new Error("User already exists");
