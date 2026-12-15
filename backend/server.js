@@ -32,8 +32,9 @@ const app = express();
 
 
 // ✅ CORS configuration for Netlify + local dev
+
 const allowedOrigins = [
-  "https://ubiquitous-bublanina-92e994.netlify.app",
+  "https://inventorymanagementsystemslasvegasnv.netlify.app",
   "http://localhost:3000",
 ];
 
