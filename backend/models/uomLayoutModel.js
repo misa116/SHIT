@@ -11,10 +11,37 @@ const headerSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    heights: {
-      type: [String],
-      default: [],
-    },
+
+
+   
+ heights: {
+  type: [String],
+  default: [],
+},
+
+subgroups: {
+  type: [
+    new mongoose.Schema(
+      {
+        id: {
+          type: String,
+          required: true,
+        },
+        label: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+      },
+      { _id: false }
+    ),
+  ],
+  default: [],
+},
+
+
+
+   
   },
   { _id: false }
 );
@@ -25,10 +52,20 @@ const assignmentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+
+   
     headerId: {
-      type: String,
-      required: true,
-    },
+  type: String,
+  required: true,
+},
+
+subgroupId: {
+  type: String,
+  default: "",
+},
+
+   
+   
   },
   { _id: false }
 );
