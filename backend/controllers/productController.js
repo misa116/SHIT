@@ -220,9 +220,60 @@ export const saveProductNameLayout = asyncHandler(async (req, res) => {
     });
   }
 
-  const headerIds = new Set(
-    headers.map((header) => header.id)
+
+
+      
+const headerIds = new Set(
+  headers.map((header) => header.id)
+);
+
+const validSubgroups = headers.every((header) => {
+  if (header.subgroups === undefined) return true;
+  if (!Array.isArray(header.subgroups)) return false;
+
+  const valid = header.subgroups.every(
+    (group) =>
+      group &&
+      typeof group.id === "string" &&
+      group.id.trim() &&
+      typeof group.label === "string" &&
+      group.label.trim()
   );
+
+  if (!valid) return false;
+
+  const ids = new Set(
+    header.subgroups.map((group) => group.id)
+  );
+
+  const names = new Set(
+    header.subgroups.map((group) =>
+      group.label.trim().toLowerCase()
+    )
+  );
+
+  return (
+    ids.size === header.subgroups.length &&
+    names.size === header.subgroups.length
+  );
+});
+
+if (!validSubgroups) {
+  return res.status(400).json({
+    message: "Invalid or duplicate mini groups.",
+  });
+}
+
+const subgroupIdsByHeader = new Map(
+  headers.map((header) => [
+    header.id,
+    new Set(
+      (header.subgroups || []).map((group) => group.id)
+    ),
+  ])
+);
+
+      
 
   const headerNames = new Set(
     headers.map((header) =>
@@ -250,7 +301,15 @@ export const saveProductNameLayout = asyncHandler(async (req, res) => {
       item &&
       typeof item.uomKey === "string" &&
       item.uomKey.trim() &&
-      headerIds.has(item.headerId)
+     
+          
+headerIds.has(item.headerId) &&
+(
+  item.subgroupId === undefined ||
+  item.subgroupId === "" ||
+  subgroupIdsByHeader.get(item.headerId)?.has(item.subgroupId)
+)
+        
   );
 
   if (!validAssignments) {
@@ -273,15 +332,25 @@ export const saveProductNameLayout = asyncHandler(async (req, res) => {
     PRODUCT_NAME_LAYOUT_ID,
     {
       $set: {
-        headers: headers.map((header) => ({
-          id: header.id,
-          label: header.label.trim(),
-          heights: [],
-        })),
-        assignments: assignments.map((item) => ({
-          uomKey: item.uomKey,
-          headerId: item.headerId,
-        })),
+      
+            
+            headers: headers.map((header) => ({
+  id: header.id,
+  label: header.label.trim(),
+  heights: [],
+  subgroups: (header.subgroups || []).map((group) => ({
+    id: group.id,
+    label: group.label.trim(),
+  })),
+})),
+assignments: assignments.map((item) => ({
+  uomKey: item.uomKey,
+  headerId: item.headerId,
+  subgroupId: item.subgroupId || "",
+})),
+
+
+            
         fallbackHeaderId,
       },
     },
